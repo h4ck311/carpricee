@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سیستم ارسال خبر تلگرام</title>
+    <!-- بارگذاری Tailwind CSS برای طراحی زیبا و واکنش‌گرا -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* تنظیم فونت و استایل‌های فارسی */
+        @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap');
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background-color: #f0f2f5; /* پس‌زمینه روشن */
+        }
+        .telegram-preview {
+            background-color: #e3f6ff; /* پس‌زمینه شبیه چت تلگرام */
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        }
+        .telegram-header {
+            font-weight: 700;
+            color: #0088cc; /* رنگ لینک‌های تلگرام */
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+        }
+        .telegram-text {
+            line-height: 1.8;
+            color: #1a1a1a;
+        }
+        .telegram-image {
+            max-height: 250px;
+            width: 100%;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+    </style>
+    <script>
+        // پیکربندی Tailwind برای RTL و رنگ‌ها
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-blue': '#0088cc',
+                        'primary-hover': '#006a9e',
+                    },
+                },
+            },
+        }
+    </script>
+</head>
+<body class="p-4 md:p-8">
+
+    <div id="app" class="max-w-4xl mx-auto">
+        
+        <!-- عنوان اصلی برنامه -->
+        <h1 class="text-3xl font-bold text-center text-primary-blue mb-8">
+            <svg class="inline w-8 h-8 ml-2" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.667 8.35c.162 1.39-.4 4.545-1.042 7.025-.133.504-.44 1.118-.894 1.144-.454.026-.814-.383-1.123-.626-.534-.415-1.107-.847-1.638-1.258-.29-.214-.54-.424-.766-.615-.46-.388-.727-.79-.504-1.148.113-.18.423-.482.637-.697.558-.558 1.115-1.116 1.673-1.674.195-.194.276-.327.13-.507-.152-.187-.456-.237-.69-.253-.94-.064-1.88-.128-2.82-.192-.612-.04-1.13.256-1.503.77-.333.454-.645.928-.946 1.41-.356.578-.71.748-1.298.508-.42-.174-2.85-1.025-3.87-1.58-.94-.51-1.423-.84-1.39-1.25.02-.27.32-.47.61-.63.95-.53 1.9-.99 2.85-1.46.33-.165.65-.335.97-.502.2-.1.35-.34.46-.57.19-.38.15-.65-.09-.93C7.5 7.6 5.8 5.75 5.57 5.56c-.23-.19-.48-.3-.76-.35-.27-.05-.44.02-.6.18-.55.55-1.103 1.107-1.66 1.66-.23.23-.42.45-.66.69-.17.16-.38.2-.56.1-.18-.1-.13-.37.07-.58.15-.17.3-.34.45-.5.81-.88 1.62-1.76 2.43-2.64.12-.13.28-.2.45-.25 1.18-.32 2.36-.64 3.54-.96.65-.18 1.3-.36 1.95-.54.38-.1.75-.16 1.13-.19 1.18-.09 2.34.15 3.3.74.83.5 1.45 1.25 1.83 2.15.35.84.45 1.7.34 2.57z"/></svg>
+            ربات ارسال خبر تلگرام (چند کاناله)
+        </h1>
+
+        <!-- بخش تنظیمات (توکن و آیدی کانال) -->
+        <div class="bg-white p-6 rounded-xl shadow-lg mb-8">
+            <h2 class="text-xl font-semibold mb-4 text-gray-700 border-b pb-2">۱. تنظیمات ربات</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="botToken" class="block text-sm font-medium text-gray-600 mb-1">توکن ربات (Bot Token):</label>
+                    <input type="text" id="botToken" placeholder="توکن دریافتی از BotFather"
+                           class="w-full p-3 border border-gray-300 rounded-lg focus:ring-primary-blue focus:border-primary-blue transition duration-150 text-left"
+                           value="" oninput="updatePreview()">
+                </div>
+                <div>
+                    <label for="channelIds" class="block text-sm font-medium text-gray-600 mb-1">آیدی‌های کانال (هر آیدی در یک خط):</label>
+                    <!-- تغییر از input به textarea برای پشتیبانی از چند آیدی -->
+                    <textarea id="channelIds" rows="4" placeholder="مثال:
+@MyChannel
+-1001234567890
+@AnotherChannel"
+                           class="w-full p-3 border border-gray-300 rounded-lg focus:ring-primary-blue focus:border-primary-blue transition duration-150 text-left"
+                           oninput="updatePreview()"></textarea>
+                </div>
+            </div>
+            <p class="text-sm text-red-500 mt-3 p-2 bg-red-50 rounded-lg">
+                ⚠️ اخطار: این برنامه برای ارسال واقعی، به توکن و آیدی کانال صحیح نیاز دارد. برای امنیت، توکن‌های خود را در محیط‌های ناامن ذخیره نکنید.
+            </p>
+        </div>
+
+        <!-- بخش محتوای خبر -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            
+            <!-- فرم ورودی محتوا -->
+            <div class="bg-white p-6 rounded-xl shadow-lg h-full">
+                <h2 class="text-xl font-semibold mb-4 text-gray-700 border-b pb-2">۲. محتوای خبر</h2>
+                
+                <div class="mb-4">
+                    <label for="newsTitle" class="block text-sm font-medium text-gray-600 mb-1">عنوان خبر (بولد می‌شود):</label>
+                    <input type="text" id="newsTitle" placeholder="مثال: رشد چشمگیر صنعت هوش مصنوعی"
+                           class="w-full p-3 border border-gray-300 rounded-lg focus:ring-primary-blue focus:border-primary-blue transition duration-150"
+                           value="عنوان نمونه خبر فارسی" oninput="updatePreview()">
+                </div>
+
+                <div class="mb-4">
+                    <label for="newsBody" class="block text-sm font-medium text-gray-600 mb-1">متن اصلی خبر:</label>
+                    <textarea id="newsBody" rows="6" placeholder="متن کامل و جزئیات خبر را اینجا بنویسید..."
+                              class="w-full p-3 border border-gray-300 rounded-lg focus:ring-primary-blue focus:border-primary-blue transition duration-150">این یک متن نمونه فارسی برای تست پیش‌نمایش است. می‌توانید پاراگراف‌های خود را با جزئیات کامل در اینجا وارد کنید. استفاده از اموجی‌ها نیز مجاز است. 🚀
+
+لطفاً دقت کنید که محتوا باید کاملاً فارسی باشد.
+                    </textarea>
+                </div>
+
+                <div class="mb-6">
+                    <label for="imageUrl" class="block text-sm font-medium text-gray-600 mb-1">لینک تصویر (اختیاری):</label>
+                    <input type="url" id="imageUrl" placeholder="لینک مستقیم تصویر (http://...)"
+                           class="w-full p-3 border border-gray-300 rounded-lg focus:ring-primary-blue focus:border-primary-blue transition duration-150 text-left"
+                           value="https://placehold.co/400x200/0088cc/ffffff?text=تصویر+خبر" oninput="updatePreview()">
+                </div>
+
+                <!-- دکمه ارسال -->
+                <button onclick="sendMessage()"
+                        class="w-full bg-primary-blue text-white font-bold py-3 rounded-lg shadow-md hover:bg-primary-hover transition duration-300 transform hover:scale-[1.01] flex items-center justify-center">
+                    <svg class="w-5 h-5 ml-2 transform rotate-45" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+                    ۳. ارسال خبر به کانال‌ها
+                </button>
+            </div>
+
+            <!-- پیش‌نمایش پیام -->
+            <div class="h-full">
+                <h2 class="text-xl font-semibold mb-4 text-gray-700 border-b pb-2">پیش‌نمایش تلگرام</h2>
+                <div class="telegram-preview">
+                    <!-- Placeholder for image -->
+                    <img id="previewImage" class="telegram-image" src="https://placehold.co/400x200/0088cc/ffffff?text=تصویر+خبر" alt="تصویر خبر">
+                    
+                    <!-- Placeholder for text -->
+                    <div class="telegram-header" id="previewTitle">
+                        عنوان نمونه خبر فارسی
+                    </div>
+                    <div class="telegram-text" id="previewBody">
+                        این یک متن نمونه فارسی برای تست پیش‌نمایش است. می‌توانید پاراگراف‌های خود را با جزئیات کامل در اینجا وارد کنید. استفاده از اموجی‌ها نیز مجاز است. 🚀
+
+لطفاً دقت کنید که محتوا باید کاملاً فارسی باشد.
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- وضعیت ارسال -->
+        <div id="statusMessage" class="mt-8 p-4 rounded-lg text-center font-medium" style="display:none;">
+            <!-- پیام‌های وضعیت اینجا نمایش داده می‌شوند -->
+        </div>
+
+    </div>
+
+    <script>
+        // تعریف متغیرهای گلوبال برای توابع کمکی
+        const statusMessage = document.getElementById('statusMessage');
+        const newsTitleInput = document.getElementById('newsTitle');
+        const newsBodyInput = document.getElementById('newsBody');
+        const imageUrlInput = document.getElementById('imageUrl');
+        const channelIdsTextarea = document.getElementById('channelIds'); // المان جدید
+        const previewTitle = document.getElementById('previewTitle');
+        const previewBody = document.getElementById('previewBody');
+        const previewImage = document.getElementById('previewImage');
+
+        // --- توابع کمکی ---
+
+        /**
+         * نمایش پیام وضعیت در باکس اختصاصی
+         * @param {string} message پیام فارسی برای نمایش
+         * @param {string} type نوع پیام ('success', 'error', 'info')
+         */
+        function showStatus(message, type) {
+            statusMessage.textContent = message;
+            statusMessage.style.display = 'block';
+            statusMessage.className = 'mt-8 p-4 rounded-lg text-center font-medium';
+            
+            switch (type) {
+                case 'success':
+                    statusMessage.classList.add('bg-green-100', 'text-green-700', 'shadow-md');
+                    break;
+                case 'error':
+                    statusMessage.classList.add('bg-red-100', 'text-red-700', 'shadow-md');
+                    break;
+                case 'info':
+                default:
+                    statusMessage.classList.add('bg-blue-100', 'text-blue-700', 'shadow-md');
+                    break;
+            }
+        }
+
+        /**
+         * بروزرسانی پیش‌نمایش تلگرام بر اساس ورودی‌های کاربر
+         */
+        function updatePreview() {
+            // ساختاردهی محتوا
+            const title = newsTitleInput.value.trim();
+            const body = newsBodyInput.value.trim();
+            const imageUrl = imageUrlInput.value.trim();
+
+            // بروزرسانی عنوان (بولد شده)
+            previewTitle.textContent = title;
+
+            // بروزرسانی متن
+            // تبدیل خطوط جدید به تگ <br> برای نمایش چندخطی در HTML
+            const formattedBody = body.replace(/\n/g, '<br>');
+            previewBody.innerHTML = formattedBody;
+
+            // بروزرسانی تصویر
+            if (imageUrl) {
+                previewImage.src = imageUrl;
+                previewImage.style.display = 'block';
+                // در صورت بروز خطا در لود تصویر، آن را مخفی می‌کند
+                previewImage.onerror = () => { previewImage.style.display = 'none'; }; 
+            } else {
+                previewImage.style.display = 'none';
+            }
+        }
+        
+        // تنظیم تابع بروزرسانی برای همه ورودی‌ها (برای اطمینان)
+        document.addEventListener('DOMContentLoaded', () => {
+            updatePreview();
+            document.querySelectorAll('input, textarea').forEach(el => {
+                el.addEventListener('input', updatePreview);
+            });
+        });
+
+        // --- تابع اصلی ارسال پیام ---
+
+        /**
+         * ارسال پیام به چندین کانال تلگرام از طریق API
+         */
+        async function sendMessage() {
+            const botToken = document.getElementById('botToken').value.trim();
+            const channelIdsRaw = channelIdsTextarea.value.trim(); // خواندن محتوای متنی چندخطی
+            const newsTitle = newsTitleInput.value.trim();
+            const newsBody = newsBodyInput.value.trim();
+            const imageUrl = imageUrlInput.value.trim();
+
+            if (!botToken) {
+                showStatus('توکن ربات نمی‌تواند خالی باشد.', 'error');
+                return;
+            }
+
+            // تقسیم ورودی‌ها به آرایه‌ای از آیدی‌های کانال، حذف فضاهای خالی و فیلتر کردن خطوط خالی
+            const channelIds = channelIdsRaw.split('\n')
+                                            .map(id => id.trim())
+                                            .filter(id => id.length > 0);
+
+            if (channelIds.length === 0) {
+                showStatus('هیچ آیدی کانالی یافت نشد. لطفاً آیدی‌ها را به صورت صحیح در خطوط جداگانه وارد کنید.', 'error');
+                return;
+            }
+
+            if (!newsTitle && !newsBody) {
+                showStatus('محتوای خبر (عنوان یا متن) نمی‌تواند خالی باشد.', 'error');
+                return;
+            }
+
+            showStatus(`در حال ارسال خبر به ${channelIds.length} کانال... لطفاً صبر کنید.`, 'info');
+
+            // ساخت متن نهایی با فرمت Markdown (برای بولد کردن عنوان)
+            const fullText = `*${newsTitle}*\n\n${newsBody}`;
+            
+            let successCount = 0;
+            let failureMessages = [];
+
+            // حلقه برای ارسال پیام به هر کانال به صورت مجزا
+            for (const id of channelIds) {
+                let currentApiUrl;
+                let currentPayload;
+
+                // تعیین متد API (sendPhoto یا sendMessage)
+                if (imageUrl) {
+                    currentApiUrl = `https://api.telegram.org/bot${botToken}/sendPhoto`;
+                    currentPayload = {
+                        chat_id: id,
+                        photo: imageUrl,
+                        caption: fullText, // متن در زیر عکس قرار می‌گیرد
+                        parse_mode: 'Markdown'
+                    };
+                } else {
+                    currentApiUrl = `https://api.telegram.org/bot${botToken}/sendMessage`;
+                    currentPayload = {
+                        chat_id: id,
+                        text: fullText,
+                        parse_mode: 'Markdown'
+                    };
+                }
+
+                try {
+                    const response = await fetch(currentApiUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(currentPayload)
+                    });
+
+                    const data = await response.json();
+
+                    if (response.ok && data.ok) {
+                        successCount++;
+                    } else {
+                        // نمایش خطای برگشتی از تلگرام
+                        const errorMessage = data.description || 'خطای نامشخص';
+                        failureMessages.push(`کانال ${id}: ${errorMessage}`);
+                    }
+
+                } catch (error) {
+                    console.error(`Fetch Error for ${id}:`, error);
+                    failureMessages.push(`کانال ${id}: خطای شبکه/ارتباط`);
+                }
+            } // پایان حلقه for
+
+            // جمع‌بندی نهایی وضعیت ارسال
+            if (failureMessages.length === 0) {
+                showStatus(`✅ خبر با موفقیت به همه (${successCount} مورد) کانال‌ها ارسال شد!`, 'success');
+            } else if (successCount > 0) {
+                const summary = `⚠️ خبر به ${successCount} کانال ارسال شد، اما ${failureMessages.length} مورد خطا داشت. (جزئیات در کنسول)`;
+                showStatus(summary, 'info');
+                // نمایش جزئیات خطا در کنسول برای رفع اشکال
+                console.error('جزئیات خطاهای ارسال:', failureMessages); 
+            } else {
+                showStatus(`❌ ارسال به هیچ کانالی موفق نبود. ${failureMessages.length} خطا رخ داد. (جزئیات در کنسول)`, 'error');
+                console.error('جزئیات خطاهای ارسال:', failureMessages);
+            }
+        }
+    </script>
+</body>
+</html>
